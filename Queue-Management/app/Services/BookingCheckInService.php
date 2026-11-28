@@ -15,9 +15,7 @@ use Illuminate\Validation\ValidationException;
 // numbers are given later, in order, by the confirmation command (Stage 5).
 class BookingCheckInService
 {
-    public function __construct(private GeoService $geo)
-    {
-    }
+    public function __construct(private GeoService $geo) {}
 
     /**
      * @return array{0: Booking, 1: bool} the booking, and true if it was newly created
@@ -49,7 +47,7 @@ class BookingCheckInService
         // 5. Insert the provisional booking. user_id always comes from the logged-in user, never from the request.
         $claim = $this->usablePriorityClaim($user);
 
-        $booking = new Booking();
+        $booking = new Booking;
         $booking->forceFill([ // forceFill: these fields are deliberately not mass-assignable
             'user_id' => $user->id,
             'route_id' => $route->id,
@@ -121,18 +119,21 @@ class BookingCheckInService
         }
 
         // GPS accuracy: a larger number is a worse reading.
-        $maxAccuracy = Setting::getInt('max_gps_accuracy_m', 50);
-        if ($data['accuracy_m'] > $maxAccuracy) {
-            $errors['accuracy_m'] = ["Your GPS signal is too weak (accuracy {$maxAccuracy} m or better is needed). Move to an open area and try again."];
-        }
-
-        // Geofence: distance from the phone to the route's origin station against that station's radius.
+        $accuracy = (float) $data['accuracy_m'];
+        $maxAccuracy = Setting::getInt('max_gps_accuracy_m', 100);
         $distance = $this->geo->distanceMeters(
             (float) $data['latitude'], (float) $data['longitude'],
             (float) $route->origin->latitude, (float) $route->origin->longitude,
         );
-        if ($distance > $route->origin->radius_m) {
-            $errors['location'] = ['You are outside the station area. Go to ' . $route->origin->name . ' to check in.'];
+
+        if ($accuracy > $maxAccuracy) {
+            $errors['accuracy_m'] = [
+                'Your device reported location accuracy of about '.round($accuracy)." m; this check-in accepts up to {$maxAccuracy} m. Enable precise location and try again.",
+            ];
+        } elseif ($distance > $route->origin->radius_m + $accuracy) {
+            $errors['location'] = [
+                'Your reported position is about '.round($distance)." m from the saved {$route->origin->name} pin (station radius {$route->origin->radius_m} m; GPS accuracy about ".round($accuracy).' m). If you are at the station, ask an operator to correct its map pin or radius.',
+            ];
         }
 
         if ($errors !== []) {

@@ -14,7 +14,7 @@ class SettingsSeeder extends Seeder
         $defaults = [
             'grace_window_minutes' => ['5', 'How old (minutes) an arrival time may be and still be accepted'],
             'confirmation_window_minutes' => ['5', 'Minutes a booking waits before it gets its queue number'],
-            'max_gps_accuracy_m' => ['50', 'Worst GPS accuracy (metres) accepted at check-in'],
+            'max_gps_accuracy_m' => ['100', 'Worst GPS accuracy (metres) accepted at check-in'],
             'call_deadline_minutes' => ['5', 'Minutes a called student has to reach the boarding point'],
             'max_skips' => ['2', 'Skipped calls allowed before a booking expires'],
             'location_retention_days' => ['30', 'Days before stored coordinates are erased'],

@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public: no token needed.
 Route::get('/time', TimeController::class);
-Route::post('/register', [AuthController::class, 'register']);
+// Limit registration to 5 attempts per minute per IP address.
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
 // throttle:5,1 = at most 5 login attempts per minute per IP, then 429. Slows down password guessing.
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 

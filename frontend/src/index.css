@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+/* The look of the app comes from the Gambia itself: the river blue and flag green and red, and the yellow of the taxis and buses.
+   Re-defining "blue-*" here means every blue class already used in the app picks up the river-blue scale automatically. */
+@theme {
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+
+  --color-blue-50: #eef3ff;
+  --color-blue-100: #dde7ff;
+  --color-blue-200: #bbcfff;
+  --color-blue-300: #8fafff;
+  --color-blue-400: #5c86ff;
+  --color-blue-500: #3a67f5;
+  --color-blue-600: #2f5bea;
+  --color-blue-700: #2750e6;
+  --color-blue-800: #1d3fb8;
+  --color-blue-900: #0b1b4d;
+
+  --color-mist: #f3f6fb;    /* page background: a very light blue-grey */
+  --color-ink: #0b1530;     /* text and the darkest surfaces */
+  --color-taxi: #f6b800;    /* the one warm accent: main action and queue numbers */
+  --color-taxi-soft: #fff1c2;
+  --color-leaf: #138a4b;    /* "go": called, approved, at the station */
+  --color-leaf-soft: #ddf3e6;
+  --color-flag: #ce1126;    /* problems only */
+}
+
+html {
+  -webkit-text-size-adjust: 100%; /* stops phones from enlarging text on rotate */
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-mist);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Respect people who ask their device for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
