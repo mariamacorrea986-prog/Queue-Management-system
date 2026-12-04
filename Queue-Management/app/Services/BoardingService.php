@@ -7,19 +7,27 @@ use App\Models\BookingCall;
 use App\Models\Setting;
 use Illuminate\Support\Facades\DB;
 
-// The driver's two decisions about a student who was called: boarded, or skipped.
 class BoardingService
 {
     public function board(BookingCall $call): BookingCall
     {
         return DB::transaction(function () use ($call) {
-            // Lock the call and the booking so a double tap or two devices cannot decide the same call twice.
+
             $call = BookingCall::lockForUpdate()->findOrFail($call->id);
+
             $this->assertPending($call);
+
             $booking = Booking::lockForUpdate()->findOrFail($call->booking_id);
 
-            $call->forceFill(['outcome' => 'boarded', 'outcome_at' => now()])->save();
-            $booking->forceFill(['status' => 'boarded'])->save();
+            $call->forceFill([
+                'outcome' => 'boarded',
+                'outcome_at' => now(),
+            ])->save();
+
+            // Keep the trip assignment: boarded students still occupy seats.
+            $booking->forceFill([
+                'status' => 'boarded',
+            ])->save();
 
             return $call->setRelation('booking', $booking);
         });
@@ -28,37 +36,55 @@ class BoardingService
     public function skip(BookingCall $call): BookingCall
     {
         return DB::transaction(function () use ($call) {
+
             $call = BookingCall::lockForUpdate()->findOrFail($call->id);
+
             $this->assertPending($call);
 
-            // A student cannot be skipped before their time is up. This stops a driver from dropping
-            // someone early, and it is what the deadline is for.
+            // A student cannot be skipped before their deadline.
             if (now()->lt($call->deadline_at)) {
-                abort(409, 'The student still has time to board (until ' . $call->deadline_at->format('H:i:s') . ' UTC).');
+                abort(
+                    409,
+                    'The student still has time to board (until '
+                    .$call->deadline_at->format('H:i:s')
+                    .' UTC).'
+                );
             }
 
             $booking = Booking::lockForUpdate()->findOrFail($call->booking_id);
 
-            // Skips are counted from the call history, so no extra column is needed. This skip counts too.
-            $skips = BookingCall::where('booking_id', $booking->id)->where('outcome', 'skipped')->count() + 1;
+            // Count previous skips from the preserved call history.
+            $skips = BookingCall::where('booking_id', $booking->id)
+                ->where('outcome', 'skipped')
+                ->count() + 1;
 
-            $call->forceFill(['outcome' => 'skipped', 'outcome_at' => now()])->save();
+            $call->forceFill([
+                'outcome' => 'skipped',
+                'outcome_at' => now(),
+            ])->save();
 
-            // Back to "confirmed" with the same queue number, or "expired" after too many skips.
-            // Expired is not an active status, so the student is free to check in again.
+            $newStatus = $skips >= Setting::getInt('max_skips', 2)
+                ? 'expired'
+                : 'confirmed';
+
+            // Release the old trip's seat while preserving queue number
+            // and all call history.
             $booking->forceFill([
-                'status' => $skips >= Setting::getInt('max_skips', 2) ? 'expired' : 'confirmed',
+                'status' => $newStatus,
+                'trip_id' => null,
             ])->save();
 
             return $call->setRelation('booking', $booking);
         });
     }
 
-    // 409: the request is valid, but this call has already been decided.
     private function assertPending(BookingCall $call): void
     {
         if ($call->outcome !== 'pending') {
-            abort(409, "This call has already been decided (it is {$call->outcome}).");
+            abort(
+                409,
+                "This call has already been decided (it is {$call->outcome})."
+            );
         }
     }
 }

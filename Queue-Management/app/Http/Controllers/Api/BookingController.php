@@ -25,7 +25,13 @@ class BookingController extends Controller
     {
         [$booking, $created] = $service->checkIn($request->user(), $request->validated());
 
-        $booking->load(['route.origin', 'route.destination', 'calls.trip']);
+        $booking->load([
+    'route.origin',
+    'route.destination',
+    'trip.bus',
+    'trip.driver:id,name',
+    'calls.trip',
+]);
 
         return (new BookingResource($booking))->response()->setStatusCode($created ? 201 : 200);
     }
@@ -36,14 +42,32 @@ class BookingController extends Controller
     {
         $booking = $queue->currentFor($request->user());
 
-        return response()->json(['data' => $booking ? new BookingResource($booking) : null]);
+        if ($booking) {
+    $booking->load([
+        'route.origin',
+        'route.destination',
+        'trip.bus',
+        'trip.driver:id,name',
+        'calls.trip',
+    ]);
+}
+
+return response()->json([
+    'data' => $booking ? new BookingResource($booking) : null,
+]);
     }
 
     // GET /bookings/mine: the student's own booking history, newest first.
     public function mine(Request $request): AnonymousResourceCollection
     {
         $bookings = Booking::where('user_id', $request->user()->id)
-            ->with(['route.origin', 'route.destination', 'calls.trip'])
+            ->with([
+    'route.origin',
+    'route.destination',
+    'trip.bus',
+    'trip.driver:id,name',
+    'calls.trip',
+])
             ->latest('id')
             ->paginate(15);
 
@@ -57,7 +81,13 @@ class BookingController extends Controller
 
         $booking = $service->cancel($booking);
 
-        return new BookingResource($booking->load(['route.origin', 'route.destination', 'calls.trip']));
+        return new BookingResource($booking->load([
+    'route.origin',
+    'route.destination',
+    'trip.bus',
+    'trip.driver:id,name',
+    'calls.trip',
+]));
     }
 
     // POST /bookings/manual: an operator checks a student in by hand.

@@ -33,7 +33,10 @@ class StaleBookingService
                         BookingCall::where('booking_id', $booking->id)->where('outcome', 'pending')
                             ->update(['outcome' => 'skipped', 'outcome_at' => now()]);
 
-                        $booking->forceFill(['status' => 'expired'])->save();
+                        $booking->forceFill([
+    'status' => 'expired',
+    'trip_id' => null,
+])->save();
                         $expired++;
                     });
                 }

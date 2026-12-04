@@ -37,4 +37,8 @@ class Trip extends Model
     {
         return $this->hasMany(BookingCall::class);
     }
+public function bookings(): HasMany
+{
+    return $this->hasMany(Booking::class);
+}
 }

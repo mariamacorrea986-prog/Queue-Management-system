@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\Api\StudentTripController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingCallController;
@@ -36,6 +36,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/bookings/current', [BookingController::class, 'current'])->middleware('role:student');
     Route::get('/bookings/mine', [BookingController::class, 'mine'])->middleware('role:student');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('role:student');
+    Route::get('/student/trips', [StudentTripController::class, 'index'])
+    ->middleware('role:student');
 
     // Operators: check in a student by hand, and list bookings. Admins may read the list.
     Route::post('/bookings/manual', [BookingController::class, 'manual'])->middleware('role:operator');

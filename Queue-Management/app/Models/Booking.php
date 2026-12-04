@@ -45,6 +45,10 @@ class Booking extends Model
     {
         return $this->belongsTo(Route::class);
     }
+    public function trip(): BelongsTo
+{
+    return $this->belongsTo(Trip::class);
+}
 
     public function priorityClaim(): BelongsTo
     {

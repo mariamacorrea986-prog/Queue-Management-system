@@ -24,7 +24,12 @@ class DriverTripController extends Controller
         $trips = Trip::where('driver_id', $request->user()->id)
             ->whereDate('departs_at', $request->input('date', today()->toDateString()))
             ->with(['route.origin', 'route.destination', 'bus'])
-            ->withCount(['bookingCalls as seats_taken' => fn ($q) => $q->whereIn('outcome', ['pending', 'boarded'])])
+            ->withCount([
+    'bookings as seats_taken' => fn ($q) => $q->whereIn(
+        'status',
+        ['provisional', 'confirmed', 'called', 'boarded']
+    ),
+])
             ->orderBy('departs_at')
             ->get();
 
