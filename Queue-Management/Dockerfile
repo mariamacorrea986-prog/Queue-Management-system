@@ -60,4 +60,4 @@ RUN mkdir -p storage/framework/cache \
 EXPOSE 10000
 
 # Prepare Laravel and run database migrations before starting Apache.
-CMD ["bash", "-lc", "php artisan config:cache && php artisan migrate --force && if [ \"$SEED_DEMO_USERS\" = \"true\" ]; then php artisan db:seed --class=UserSeeder --force; fi && apache2-foreground"]
+CMD ["bash", "-lc", "set -e; php artisan config:cache && php artisan migrate --force && if [ \"$SEED_DEMO_USERS\" = \"true\" ]; then php artisan db:seed --class=UserSeeder --force; fi; php artisan schedule:work --no-interaction & exec apache2-foreground"]
